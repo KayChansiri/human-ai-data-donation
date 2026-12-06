@@ -70,21 +70,20 @@
       <div class="platform-grid">
         <button class="platform" data-platform="claude">
           <span class="platform-logo claude" aria-hidden="true">✦</span>
-          <span class="platform-name">Anthropic</span>
+          <span class="platform-name">Claude</span>
           <span class="platform-note">Claude export (.json)</span>
         </button>
 
         <button class="platform" data-platform="openai">
           <span class="platform-logo openai" aria-hidden="true">◍</span>
-          <span class="platform-name">Open AI</span>
+          <span class="platform-name">ChatGPT</span>
           <span class="platform-note">ChatGPT export (.json)</span>
         </button>
       </div>
 
       <p class="privacy">
         <span class="privacy-check" aria-hidden="true">✓</span>
-        <span><strong>Your file never leaves this machine.</strong> It is parsed entirely by the
-        local app and deleted immediately when you close the session.</span>
+        <span><strong>Local processing.</strong> This prototype is designed to process conversation content on your device. Review the output before sharing; automated detection can miss private information.</span>
       </p>
     </div>
   </section>
@@ -94,7 +93,7 @@
     <div class="page-inner">
       <button class="back" data-goto="1">← Back</button>
       <h1>Select your conversation data</h1>
-      <p class="lede" id="upload-lede">Drop your <code>conversations.json</code> below or browse for it.</p>
+      <p class="lede" id="upload-lede">Choose your locally downloaded conversation data.</p>
 
       <ol class="stepchips"></ol>
 
@@ -104,17 +103,16 @@
           <span class="platform-card-note" id="upload-platform-note">Claude export (.json)</span>
         </div>
 
-        <label class="dropzone large" id="dropzone">
-          <input type="file" id="file-input" accept=".json,application/json" multiple hidden>
-          <span class="dropzone-icon" aria-hidden="true">
-            <svg viewBox="0 0 20 20" fill="none"><path d="M10 13.5V5m0 0L6.5 8.5M10 5l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 13v1.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          </span>
-          <span class="dropzone-title">Drop conversation JSON files here</span>
-          <span class="dropzone-sub">or <span class="link">browse files</span> — select all numbered conversation JSON files</span>
-        </label>
-
-        <p><label>Or select your extracted export folder: <input type="file" id="folder-input" webkitdirectory multiple></label></p>
-        <p>Only conversation JSON files are read. Titles, original IDs, attachments and other metadata are removed. Text still needs privacy review. Pilot limits: 128 MB per input file and 64 MB filtered output.</p>
+        <div id="claude-picker">
+          <p><strong>1. Prepare your Claude export.</strong> Request your conversation export in Claude settings. Download and extract the conversation ZIP, not the export manifest.</p>
+          <p><label><strong>2. Choose conversation JSON files</strong><br><input type="file" id="file-input" accept=".json,application/json" multiple></label></p>
+        </div>
+        <div id="chatgpt-picker" hidden>
+          <p><strong>1. Prepare your ChatGPT export.</strong> Request an export in Settings → Data Controls. Download the ZIP and extract it to a local folder.</p>
+          <p><label><strong>2. Choose the extracted folder</strong><br><input type="file" id="folder-input" webkitdirectory multiple></label></p>
+        </div>
+        <p><strong>3. Review your conversations.</strong> The tool selects 30 days of eligible text automatically. Review all retained text and remove anything you do not want to share.</p>
+        <p class="hint">If processing fails, use a fully downloaded local folder rather than online-only cloud files. Pilot limits: 128 MB per input JSON and 64 MB filtered output.</p>
         <!-- Loads the matching file from sample_data/ so people can try the
              app without an export of their own. -->
         <div class="sample-row">
@@ -132,8 +130,7 @@
 
       <p class="privacy">
         <span class="privacy-check" aria-hidden="true">✓</span>
-        <span><strong>Your file never leaves this machine.</strong> It is parsed entirely by the
-        local app and deleted immediately when you close the session.</span>
+        <span><strong>Local processing.</strong> This prototype is designed to process conversation content on your device. Review the output before sharing; automated detection can miss private information.</span>
       </p>
     </div>
   </section>
@@ -141,7 +138,7 @@
   <!-- ── Step 3 · edit ────────────────────────────────────────────── -->
   <section class="page" id="page-3">
     <div class="page-inner">
-      <button class="back" data-goto="2">← Upload a different file</button>
+      <button class="back" data-goto="2">← Select different data</button>
       <h1>Edit your conversations</h1>
       <p class="lede" id="edit-lede">Redact sensitive information, delete specific turns or the whole conversation from your <code>conversations.json</code>.</p>
 
@@ -218,8 +215,7 @@
 
       <p class="privacy">
         <span class="privacy-check" aria-hidden="true">✓</span>
-        <span><strong>Your file never leaves this machine.</strong> It is parsed entirely by the
-        local app and deleted immediately when you close the session.</span>
+        <span><strong>Local processing.</strong> This prototype is designed to process conversation content on your device. Review the output before sharing; automated detection can miss private information.</span>
       </p>
     </div>
   </section>
@@ -280,8 +276,7 @@
 
       <p class="privacy">
         <span class="privacy-check" aria-hidden="true">✓</span>
-        <span><strong>Your file never leaves this machine.</strong> It is parsed entirely by the
-        local app and deleted immediately when you close the session.</span>
+        <span><strong>Local processing.</strong> This prototype is designed to process conversation content on your device. Review the output before sharing; automated detection can miss private information.</span>
       </p>
     </div>
   </section>
@@ -328,7 +323,7 @@
           <div class="file-meta" id="result-meta"></div>
         </div>
       </div>
-      <p class="hint">Same JSON structure as the file you uploaded — just a different set of conversations.</p>
+      <p class="hint">This file contains your selected conversations in platform-compatible JSON format. Keep it private. If participating in an approved study, return to the survey and follow its instructions to submit only this reviewed file. Do not submit your original export.</p>
     </div>
     <footer class="modal-foot dl-foot">
       <a class="btn primary" id="download-link" download>Download .json</a>

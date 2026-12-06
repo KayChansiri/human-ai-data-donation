@@ -113,10 +113,12 @@ document.querySelectorAll('.platform[data-platform]').forEach((btn) => {
     const vendor = PLATFORM_VENDORS[state.platform];
     if (named) {
       $('upload-lede').innerHTML =
-        `Select all conversation JSON files from ${escapeHtml(named)}. The most recent 30 calendar days of eligible text are selected automatically.`;
+        `Choose your ${escapeHtml(named)} export below. A fixed 30-day window ending on the latest eligible message date is selected automatically.`;
       $('upload-platform-name').textContent = vendor;
       $('upload-platform-note').textContent = `${named} export (.json)`;
     }
+    $('claude-picker').hidden = state.platform !== 'claude';
+    $('chatgpt-picker').hidden = state.platform !== 'openai';
     resetUploadPage();
     goTo(2);
   });
@@ -131,27 +133,10 @@ function resetUploadPage() {
   $('upload-status').hidden = true;
 }
 
-const dropzone = $('dropzone');
 const fileInput = $('file-input');
 
 fileInput.addEventListener('change', () => {
   if (fileInput.files.length) prepareResearch(fileInput.files);
-});
-
-['dragenter', 'dragover'].forEach((ev) =>
-  dropzone.addEventListener(ev, (e) => {
-    e.preventDefault();
-    dropzone.classList.add('dragging');
-  })
-);
-['dragleave', 'drop'].forEach((ev) =>
-  dropzone.addEventListener(ev, (e) => {
-    e.preventDefault();
-    dropzone.classList.remove('dragging');
-  })
-);
-dropzone.addEventListener('drop', (e) => {
-  if (e.dataTransfer.files.length) prepareResearch(e.dataTransfer.files);
 });
 
 /* "Try it with a sample file": fetch the platform's file from sample_data/ and
