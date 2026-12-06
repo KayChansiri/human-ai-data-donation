@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<!-- data-theme is set here rather than left to script, so light holds even
+     with JS disabled or localStorage unavailable. -->
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Human–AI Data Donation | Research prototype</title>
+  <!-- SVG first for crispness at any size; the PNG covers browsers that still
+       ignore SVG favicons. -->
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/favicon.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script>
+    /* Inline in <head> on purpose: this has to run before the first paint, or
+       a stored dark theme shows a flash of light while app.js loads. */
+    (function () {
+      try {
+        var saved = localStorage.getItem('theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (e) { /* storage throws in some private modes; light is the default */ }
+    })();
+  </script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <button class="brand-home" type="button" data-goto="1"
+            title="Back to platform selection" aria-label="Selective Memory — back to platform selection">
+      <!-- Conversation bubble with a pencil knocked out of it: the chip's blue
+           shows through the cut-out, which stays legible at 14px where an
+           outlined two-part icon would mush together. -->
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 16 16" fill="none"><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M3.7 2.2h8.6a2.2 2.2 0 0 1 2.2 2.2v5.2a2.2 2.2 0 0 1-2.2 2.2H6.6l-2.7 2.4v-2.4h-.2a2.2 2.2 0 0 1-2.2-2.2V4.4a2.2 2.2 0 0 1 2.2-2.2ZM4.7 10.6 5.6 7.7 9.4 3.9l1.9 1.9-3.8 3.8Z"/></svg>
+      </span>
+      <span class="brand-name">Human–AI Data Donation</span>
+    </button>
+  </div>
+
+  <button class="theme-toggle" id="theme-toggle" type="button"
+          aria-pressed="false" title="Switch between light and dark mode">
+    <span class="theme-icon icon-moon" aria-hidden="true">
+      <svg viewBox="0 0 16 16" fill="none"><path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+    </span>
+    <span class="theme-icon icon-sun" aria-hidden="true">
+      <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="3.1" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.4v1.5M8 13.1v1.5M14.6 8h-1.5M2.9 8H1.4M12.7 3.3l-1.1 1.1M4.4 11.6l-1.1 1.1M12.7 12.7l-1.1-1.1M4.4 4.4 3.3 3.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+    </span>
+    <span class="theme-label" id="theme-label">Light mode</span>
+  </button>
+
+  <!-- Two files, swapped by theme in CSS rather than by script, so the right
+       one is correct on the very first paint. The dark-ink original would be
+       invisible on the near-black bar; the white one on the light bar. -->
+  
+</header>
+
+<main class="stage">
+
+  <!-- ── Step 1 · choose platform ─────────────────────────────────── -->
+  <section class="page is-active" id="page-1">
+    <div class="page-inner">
+      <h1>Where are your conversations from?</h1>
+      <p class="lede">Select the AI service you use. You will review your conversations before deciding what to share.</p>
+
+      <ol class="stepchips"></ol>
+
+      <div class="platform-grid">
+        <button class="platform" data-platform="claude">
+          <span class="platform-logo claude" aria-hidden="true">✦</span>
+          <span class="platform-name">Claude</span>
+          <span class="platform-note">Conversation file</span>
+        </button>
+
+        <button class="platform" data-platform="openai">
+          <span class="platform-logo openai" aria-hidden="true">◍</span>
+          <span class="platform-name">ChatGPT</span>
+          <span class="platform-note">Extracted data folder</span>
+        </button>
+      </div>
+
+      <p class="privacy">
+        <span class="privacy-check" aria-hidden="true">✓</span>
+        <span><strong>Local processing.</strong> This prototype is designed to process conversation content on your device. Review the output before sharing; automated detection can miss private information.</span>
+      </p>
+    </div>
+  </section>
+
+  <!-- ── Step 2 · upload ──────────────────────────────────────────── -->
+  <section class="page" id="page-2">
+    <div class="page-inner">
+      <button class="back" data-goto="1">← Back</button>
+      <h1>Select your conversation data</h1>
+      <p class="lede" id="upload-lede">Choose the data you downloaded.</p>
+
+      <ol class="stepchips"></ol>
+
+      <div class="upload-card">
+        <div class="upload-card-head">
+          <span class="platform-card-name" id="upload-platform-name"></span>
+        </div>
+        <p id="picker-instructions"></p>
+        <input type="file" id="file-input" accept=".json,application/json" multiple hidden>
+        <input type="file" id="folder-input" webkitdirectory multiple hidden>
+        <button type="button" class="btn primary" id="choose-data">Choose data</button>
+        <p class="hint" id="picker-hint"></p>
+        <p>We automatically select 30 days of conversations. You can review and remove private information before sharing.</p>
+        <button type="button" class="btn ghost" id="btn-sample" hidden>Try sample data</button>
+
+        <div class="upload-status" id="upload-status" hidden>
+          <div class="spinner"></div>
+          <span id="upload-status-text">Reading your file…</span>
+        </div>
+
+        <p class="error" id="upload-error" hidden></p>
+      </div>
+
+      <p class="privacy">
+        <span class="privacy-check" aria-hidden="true">✓</span>
+        <span><strong>Local processing.</strong> This prototype is designed to process conversation content on your device. Review the output before sharing; automated detection can miss private information.</span>
+      </p>
+    </div>
+  </section>
+
+  <!-- ── Step 3 · edit ────────────────────────────────────────────── -->
+  <section class="page" id="page-3">
+    <div class="page-inner">
+      <button class="back" data-goto="2">← Select different data</button>
+      <h1>Edit your conversations</h1>
+      <p class="lede" id="edit-lede">Redact sensitive information, delete specific turns or the whole conversation from your <code>conversations.json</code>.</p>
+
+      <ol class="stepchips"></ol>
+
+      <div class="toolbar">
+        <div class="tier-filter" data-tier-filter role="group" aria-label="Filter by sensitivity">
+          <span class="tier-filter-label">Sensitivity Filter:</span>
+          <button type="button" class="tier-pill all" data-tier="" aria-pressed="true">All</button>
+          <button type="button" class="tier-pill green" data-tier="Green" aria-pressed="false"><span class="tier-dot"></span>Green</button>
+          <button type="button" class="tier-pill yellow" data-tier="Yellow" aria-pressed="false"><span class="tier-dot"></span>Yellow</button>
+          <button type="button" class="tier-pill red" data-tier="Red" aria-pressed="false"><span class="tier-dot"></span>Red</button>
+        </div>
+
+      </div>
+
+      <div class="toolbar">
+        <div class="search-field">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input type="search" id="search" placeholder="Search by name…" autocomplete="off">
+        </div>
+
+        <div class="toolbar-right">
+          <div class="del-history" role="group" aria-label="Undo or redo a conversation deletion">
+            <button class="icon-btn" id="del-undo" title="Undo delete" aria-label="Undo delete" disabled>&#x21A9;&#xFE0E;</button>
+            <button class="icon-btn" id="del-redo" title="Redo delete" aria-label="Redo delete" disabled>&#x21AA;&#xFE0E;</button>
+          </div>
+          <button class="btn delete-btn" id="btn-delete-selected" disabled
+                  title="Delete the selected conversations from your working copy">
+            <span class="trash-icon" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none"><path d="M2.8 4.3h10.4M6.5 4.3V3.1a.8.8 0 0 1 .8-.8h1.4a.8.8 0 0 1 .8.8v1.2M4.2 4.3l.6 8.3a.9.9 0 0 0 .9.8h4.6a.9.9 0 0 0 .9-.8l.6-8.3M6.7 6.8v4M9.3 6.8v4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            Delete
+          </button>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="conv-table">
+          <colgroup>
+            <col class="c-check"><col class="c-name"><col class="c-started"><col class="c-updated">
+            <col class="c-num"><col class="c-num"><col class="c-dur"><col class="c-sens"><col class="c-action">
+          </colgroup>
+          <thead>
+            <tr>
+              <th class="col-check"><input type="checkbox" id="check-all" aria-label="Select all"></th>
+              <th class="sortable" data-sort="name">Conversation name</th>
+              <th class="sortable" data-sort="created_at">Started</th>
+              <th class="sortable" data-sort="updated_at">Last updated</th>
+              <th class="sortable num" data-sort="message_count">Messages</th>
+              <th class="sortable num" data-sort="word_count">Words</th>
+              <th class="sortable num" data-sort="duration_seconds">Duration</th>
+              <th class="sortable" data-sort="sensitivity_rank">Sensitivity<button
+                  type="button" class="info-icon" id="sensitivity-info"
+                  aria-expanded="false" aria-controls="sensitivity-tip"
+                  aria-label="About the sensitivity tags"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.3" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="4.9" r=".9" fill="currentColor"/><path d="M8 7.2v4.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></th>
+              <th class="col-action">Action</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <p class="empty" id="empty-state" hidden>No conversations match the current filters.</p>
+      </div>
+
+      <div class="table-foot">
+        <div class="foot-counts">
+          <span class="showing" id="table-summary"></span>
+          <span class="select-hint">Shift-click or drag down the rows to select a range</span>
+        </div>
+        <button class="btn primary" id="btn-to-export" disabled>
+          Continue to export .json file <span class="btn-glyph" aria-hidden="true">→</span>
+        </button>
+      </div>
+
+      <p class="privacy">
+        <span class="privacy-check" aria-hidden="true">✓</span>
+        <span><strong>Local processing.</strong> This prototype is designed to process conversation content on your device. Review the output before sharing; automated detection can miss private information.</span>
+      </p>
+    </div>
+  </section>
+
+  <!-- ── Step 4 · export ──────────────────────────────────────────── -->
+  <section class="page" id="page-4">
+    <div class="page-inner">
+      <button class="back" data-goto="3">← Back</button>
+      <h1>Review your conversations to export</h1>
+      <p class="lede export-lede">Review the conversations and their final sensitivity labels before exporting.</p>
+
+      <ol class="stepchips"></ol>
+
+      <div class="toolbar">
+        <div class="tier-filter" data-tier-filter role="group" aria-label="Filter by sensitivity">
+          <span class="tier-filter-label">Sensitivity Filter:</span>
+          <button type="button" class="tier-pill all" data-tier="" aria-pressed="true">All</button>
+          <button type="button" class="tier-pill green" data-tier="Green" aria-pressed="false"><span class="tier-dot"></span>Green</button>
+          <button type="button" class="tier-pill yellow" data-tier="Yellow" aria-pressed="false"><span class="tier-dot"></span>Yellow</button>
+          <button type="button" class="tier-pill red" data-tier="Red" aria-pressed="false"><span class="tier-dot"></span>Red</button>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="conv-table export-table">
+          <colgroup>
+            <col class="c-name"><col class="c-started"><col class="c-updated">
+            <col class="c-num"><col class="c-num"><col class="c-dur"><col class="c-sens">
+            <col class="c-redact"><col class="c-num-wide"><col class="c-action-ro">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Conversation name</th>
+              <th>Started</th>
+              <th>Last updated</th>
+              <th class="num">Messages</th>
+              <th class="num">Words</th>
+              <th class="num">Duration</th>
+              <th>Sensitivity</th>
+              <th class="num">Redactions</th>
+              <th class="num">Msgs deleted</th>
+              <th class="col-action">Action</th>
+            </tr>
+          </thead>
+          <tbody id="export-tbody"></tbody>
+        </table>
+        <p class="empty" id="export-empty" hidden>Nothing is selected for export.</p>
+      </div>
+
+      <div class="table-foot">
+        <div class="foot-counts">
+          <span class="showing" id="export-summary"></span>
+        </div>
+        <button class="btn primary" id="btn-build">
+          Export .json conversation file <span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="M10 4.3v8.4m0 0 3.4-3.4M10 12.7 6.6 9.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.6 13.6V15a1.1 1.1 0 0 0 1.1 1.1h8.6a1.1 1.1 0 0 0 1.1-1.1v-1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+        </button>
+      </div>
+
+      <p class="privacy">
+        <span class="privacy-check" aria-hidden="true">✓</span>
+        <span><strong>Local processing.</strong> This prototype is designed to process conversation content on your device. Review the output before sharing; automated detection can miss private information.</span>
+      </p>
+    </div>
+  </section>
+</main>
+
+<!-- Sits outside .stage, so it pins to the bottom of every page at once:
+     the pages scroll inside .stage, never past this line. -->
+<footer class="sitefoot">
+  Research adaptation of Selective Memory by Center for Democracy & Technology (MIT license). Not an endorsement.
+</footer>
+
+<!-- Lives at body level, not in the table: .table-scroll sets overflow:auto,
+     which would clip a popover positioned inside the sticky header. -->
+<div class="info-pop" id="sensitivity-tip" role="tooltip" hidden>
+  <button type="button" class="info-pop-close" id="sensitivity-tip-close"
+          aria-label="Close">✕</button>
+  The sensitivity label determines whether the conversation contains potentially
+  sensitive data. The label is generated by rule-based logic using RegEx run by a
+  local script when your data is uploaded. No LLM or classifier calls are made. It
+  scans the whole conversation, your messages and the assistant's replies.
+  <ul class="info-pop-list">
+    <li><strong>Green:</strong> nothing flagged.</li>
+    <li><strong>Yellow:</strong> quasi-identifying or commercially sensitive.</li>
+    <li><strong>Red:</strong> regulated data, PII, secrets, exploits, or legal exposure.</li>
+  </ul>
+  These labels will not catch everything, so human review is still encouraged.
+</div>
+
+<!-- ── Download modal (after a build) ──────────────────────────────── -->
+<div class="overlay" id="download-modal" hidden>
+  <div class="modal small" role="dialog" aria-modal="true" aria-labelledby="dl-title">
+    <header class="modal-head">
+      <div>
+        <h2 id="dl-title">Your file is ready</h2>
+        <p class="modal-sub" id="dl-sub"></p>
+      </div>
+      <button class="icon-btn" id="dl-close" aria-label="Close">✕</button>
+    </header>
+    <div class="modal-body">
+      <div class="file-card">
+        <span class="file-icon" aria-hidden="true">{ }</span>
+        <div>
+          <div class="file-name" id="result-filename"></div>
+          <div class="file-meta" id="result-meta"></div>
+        </div>
+      </div>
+      <p class="hint">This file contains your selected conversations in platform-compatible JSON format. Keep it private. If participating in an approved study, return to the survey and follow its instructions to submit only this reviewed file. Do not submit your original export.</p>
+    </div>
+    <footer class="modal-foot dl-foot">
+      <a class="btn primary" id="download-link" download>Download .json</a>
+    </footer>
+  </div>
+</div>
+
+<!-- ── Review modal ────────────────────────────────────────────────── -->
+<div class="overlay" id="transcript-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <header class="modal-head">
+      <div class="modal-headings">
+        <h2 id="modal-title"></h2>
+        <p class="modal-sub" id="modal-sub"></p>
+      </div>
+      <div class="head-actions">
+        <div class="hl-tools" id="hl-nav" hidden>
+          <label class="hl-select-wrap">
+            <select class="hl-select" id="hl-select" aria-label="Jump to highlight"
+                    title="Jump to a flagged run, then click it to redact just that one"></select>
+          </label>
+          <button class="redact-btn amber" id="hl-redact-all" aria-label="Redact all">
+            Redact all
+            <span class="redact-tip" role="tooltip">
+              <strong>Redact all</strong>
+              Redacts every flagged run in this conversation at once.
+            </span>
+          </button>
+        </div>
+        <button class="highlight-toggle" id="highlight-mode" type="button"
+                aria-pressed="true" aria-label="Highlight mode">
+          <span class="highlighter-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <path d="m9 11-6 6v3h9l3-3"/>
+              <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>
+            </svg>
+          </span>
+          <span class="highlight-tip" role="tooltip">
+            <strong>Highlight mode</strong>
+            Drag-select any text to mark and redact it.
+          </span>
+        </button>
+        <button class="icon-btn" id="modal-close" aria-label="Close">✕</button>
+      </div>
+    </header>
+    <div class="modal-body" id="modal-body"></div>
+    <button class="text-delete-fab" id="text-delete-fab" title="Redact the selected text from this conversation" hidden>Redact ✕</button>
+    <footer class="modal-foot">
+      <div class="foot-left">
+        <button class="icon-btn" id="undo-btn" title="Undo the last edit (Cmd/Ctrl+Z)" disabled>&#x21A9;&#xFE0E;</button>
+        <button class="icon-btn" id="redo-btn" title="Redo (Cmd/Ctrl+Shift+Z)" disabled>&#x21AA;&#xFE0E;</button>
+        <span class="foot-status" id="edit-status"></span>
+      </div>
+      <div class="foot-right">
+        <button class="btn danger-outline" id="modal-delete" data-mode="conversation"
+                title="Remove this whole conversation from the export">Delete Entire Conversation</button>
+        <button class="btn primary" id="save-changes"
+                title="Keep these edits and return to the read-only view">Save Changes</button>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<!-- ── Confirm dialog (an in-app popup, so it renders reliably) ──────── -->
+<div class="overlay" id="confirm-modal" hidden>
+  <div class="modal confirm" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="confirm-body">
+      <h2 id="confirm-title">Are you sure?</h2>
+      <p class="confirm-message" id="confirm-message"></p>
+    </div>
+    <footer class="modal-foot dl-foot">
+      <button class="btn ghost" id="confirm-cancel">Cancel</button>
+      <button class="btn danger" id="confirm-ok">Confirm</button>
+    </footer>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='research-preprocess.js') }}"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
