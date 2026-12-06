@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Selective Memory</title>
+  <title>Human–AI Data Donation | Research prototype</title>
   <!-- SVG first for crispness at any size; the PNG covers browsers that still
        ignore SVG favicons. -->
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
@@ -36,7 +36,7 @@
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 16 16" fill="none"><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M3.7 2.2h8.6a2.2 2.2 0 0 1 2.2 2.2v5.2a2.2 2.2 0 0 1-2.2 2.2H6.6l-2.7 2.4v-2.4h-.2a2.2 2.2 0 0 1-2.2-2.2V4.4a2.2 2.2 0 0 1 2.2-2.2ZM4.7 10.6 5.6 7.7 9.4 3.9l1.9 1.9-3.8 3.8Z"/></svg>
       </span>
-      <span class="brand-name">Selective Memory</span>
+      <span class="brand-name">Human–AI Data Donation</span>
     </button>
   </div>
 
@@ -54,13 +54,7 @@
   <!-- Two files, swapped by theme in CSS rather than by script, so the right
        one is correct on the very first paint. The dark-ink original would be
        invisible on the near-black bar; the white one on the light bar. -->
-  <a class="cdt-mark" href="https://cdt.org/topics/ai-governance-lab/"
-     target="_blank" rel="noopener noreferrer">
-    <img src="{{ url_for('static', filename='img/cdt-logo.png') }}"
-         alt="Center for Democracy &amp; Technology" class="cdt-logo cdt-logo-ink">
-    <img src="{{ url_for('static', filename='img/cdt-logo-white.png') }}"
-         alt="" aria-hidden="true" class="cdt-logo cdt-logo-white">
-  </a>
+  
 </header>
 
 <main class="stage">
@@ -69,7 +63,7 @@
   <section class="page is-active" id="page-1">
     <div class="page-inner">
       <h1>Where are your conversations from?</h1>
-      <p class="lede">Pick the platform that produced your <code>conversations.json</code> file.</p>
+      <p class="lede">Research prototype: select your platform to prepare 30 days of text for privacy review. Do not submit research data until instructed.</p>
 
       <ol class="stepchips"></ol>
 
@@ -99,7 +93,7 @@
   <section class="page" id="page-2">
     <div class="page-inner">
       <button class="back" data-goto="1">← Back</button>
-      <h1>Upload your conversation dataset</h1>
+      <h1>Select your conversation data</h1>
       <p class="lede" id="upload-lede">Drop your <code>conversations.json</code> below or browse for it.</p>
 
       <ol class="stepchips"></ol>
@@ -111,14 +105,16 @@
         </div>
 
         <label class="dropzone large" id="dropzone">
-          <input type="file" id="file-input" accept=".json,application/json" hidden>
+          <input type="file" id="file-input" accept=".json,application/json" multiple hidden>
           <span class="dropzone-icon" aria-hidden="true">
             <svg viewBox="0 0 20 20" fill="none"><path d="M10 13.5V5m0 0L6.5 8.5M10 5l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 13v1.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
           </span>
-          <span class="dropzone-title">Drop your file here</span>
-          <span class="dropzone-sub">or <span class="link">browse files</span> — .json only (max 512MB)</span>
+          <span class="dropzone-title">Drop conversation JSON files here</span>
+          <span class="dropzone-sub">or <span class="link">browse files</span> — select all numbered conversation JSON files</span>
         </label>
 
+        <p><label>Or select your extracted export folder: <input type="file" id="folder-input" webkitdirectory multiple></label></p>
+        <p>Only conversation JSON files are read. Titles, original IDs, attachments and other metadata are removed. Text still needs privacy review. Pilot limits: 128 MB per input file and 64 MB filtered output.</p>
         <!-- Loads the matching file from sample_data/ so people can try the
              app without an export of their own. -->
         <div class="sample-row">
@@ -294,7 +290,7 @@
 <!-- Sits outside .stage, so it pins to the bottom of every page at once:
      the pages scroll inside .stage, never past this line. -->
 <footer class="sitefoot">
-  Made with love ❤️ by Center for Democracy & Technology
+  Research adaptation of Selective Memory by Center for Democracy & Technology (MIT license). Not an endorsement.
 </footer>
 
 <!-- Lives at body level, not in the table: .table-scroll sets overflow:auto,
@@ -411,6 +407,7 @@
   </div>
 </div>
 
+<script src="{{ url_for('static', filename='research-preprocess.js') }}"></script>
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>

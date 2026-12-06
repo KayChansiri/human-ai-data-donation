@@ -60,7 +60,7 @@ APP = HERE.parent / "data-portability-app"
 # Search and link-preview metadata, matching what jekyll-seo-tag would emit.
 # The site isn't built with Jekyll (it is uploaded as-is), so build.py writes
 # the tags itself.
-SITE_NAME = "Selective Memory"
+SITE_NAME = "Human–AI Data Donation (research prototype)"
 SITE_URL = "https://cendemtech.github.io/selective-memory/"
 SITE_DESCRIPTION = (
     "Selective Memory offers AI data portability on your terms, not AI "
@@ -152,7 +152,8 @@ def build_page(out: Path, site_url: str) -> None:
     title = "</title>\n"
     if title not in html:
         sys.exit("could not find the </title> tag in index.html")
-    html = html.replace(title, title + seo_tags(site_url), 1)
+    html = html.replace(title, title + '  <meta name="robots" content="noindex,nofollow">\n'
+        + '  <meta http-equiv="Content-Security-Policy" content="default-src \'self\'; script-src \'self\' \'unsafe-inline\' \'wasm-unsafe-eval\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' data: blob:; font-src \'self\'; connect-src \'self\'; worker-src \'self\' blob:; object-src \'none\'; base-uri \'none\'; form-action \'none\'">\n', 1)
     (out / "index.html").write_text(html, encoding="utf-8")
     log(f"index.html ({n} static links rewritten)")
 

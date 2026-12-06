@@ -113,7 +113,7 @@ document.querySelectorAll('.platform[data-platform]').forEach((btn) => {
     const vendor = PLATFORM_VENDORS[state.platform];
     if (named) {
       $('upload-lede').innerHTML =
-        `Drop your <code>conversations.json</code> from ${escapeHtml(named)} below or browse for it.`;
+        `Select all conversation JSON files from ${escapeHtml(named)}. The most recent 30 calendar days of eligible text are selected automatically.`;
       $('upload-platform-name').textContent = vendor;
       $('upload-platform-note').textContent = `${named} export (.json)`;
     }
@@ -135,7 +135,7 @@ const dropzone = $('dropzone');
 const fileInput = $('file-input');
 
 fileInput.addEventListener('change', () => {
-  if (fileInput.files.length) upload(fileInput.files[0]);
+  if (fileInput.files.length) prepareResearch(fileInput.files);
 });
 
 ['dragenter', 'dragover'].forEach((ev) =>
@@ -151,8 +151,7 @@ fileInput.addEventListener('change', () => {
   })
 );
 dropzone.addEventListener('drop', (e) => {
-  const file = e.dataTransfer.files[0];
-  if (file) upload(file);
+  if (e.dataTransfer.files.length) prepareResearch(e.dataTransfer.files);
 });
 
 /* "Try it with a sample file": fetch the platform's file from sample_data/ and
@@ -171,7 +170,7 @@ $('btn-sample').addEventListener('click', async () => {
     const res = await fetch(`sample_data/${name}`);
     if (!res.ok) throw new Error('Could not load the sample file.');
     const blob = await res.blob();
-    await upload(new File([blob], name, { type: 'application/json' }));
+    await prepareResearch([new File([blob], name, { type: 'application/json' })], true);
   } catch (err) {
     $('upload-error').textContent = err.message;
     $('upload-error').hidden = false;
@@ -180,7 +179,37 @@ $('btn-sample').addEventListener('click', async () => {
   }
 });
 
+let researchBusy = false;
+$('folder-input').addEventListener('change', () => {
+  if ($('folder-input').files.length) prepareResearch($('folder-input').files);
+});
+async function prepareResearch(input, sample = false) {
+  if (researchBusy) return;
+  if (!window.researchLocalBridge) {
+    $('upload-error').textContent = 'Local browser engine unavailable. Use the built browser version; no data was sent.';
+    $('upload-error').hidden = false; return;
+  }
+  researchBusy = true;
+  const platform = state.platform;
+  fileInput.disabled = $('folder-input').disabled = $('btn-sample').disabled = true;
+  $('upload-error').hidden = true;
+  $('upload-status').hidden = false;
+  try {
+    const files = sample ? Array.from(input) : ResearchPreprocess.selectFiles(input, platform);
+    const result = await ResearchPreprocess.prepare(files, platform, text => { $('upload-status-text').textContent = text; });
+    if (state.platform !== platform || !$('page-2').classList.contains('is-active')) throw Error('Selection changed. Start again.');
+    await upload(new File([result.blob], 'conversations-30days-strict.json', {type:'application/json'}));
+    if ($('page-3').classList.contains('is-active')) $('edit-lede').append(document.createTextNode(` Window: ${result.window}. ${result.count} conversations; ${result.messages} text messages before review. ${sample?'Sample data only. ':''}Review all text; automatic detection can miss private information.`));
+  } catch (err) {
+    $('upload-error').textContent = err.message; $('upload-error').hidden = false;
+  } finally {
+    researchBusy = false; fileInput.disabled = $('folder-input').disabled = $('btn-sample').disabled = false;
+    fileInput.value = $('folder-input').value = ''; $('upload-status').hidden = true;
+  }
+}
+
 async function upload(file) {
+  if (!window.researchLocalBridge) throw Error("Local engine unavailable; no data sent.");
   // The previous session is kept until the new file has parsed. The modal sits
   // over a live table, so a rejected file has to leave that table working —
   // dropping the old token up front would strand it on a deleted session.

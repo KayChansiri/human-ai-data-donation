@@ -6,6 +6,12 @@
   const worker = new Worker('worker.js');
   const pending = new Map();
   let nextId = 1;
+  let failure = null;
+  function failLocal(message) {
+    failure = message;
+    for (const entry of pending.values()) entry.resolve(new Response(JSON.stringify({error:message}), {status:503,headers:{'Content-Type':'application/json'}}));
+    pending.clear();
+  }
 
   /* Small status pill shown while Python loads. */
   const pill = document.createElement('div');
@@ -42,6 +48,7 @@
       setStatus('Ready. Everything runs on your computer.', 'is-ready');
       setTimeout(() => pill.remove(), 2500);
     } else if (msg.type === 'failed') {
+      failLocal('Local engine failed to start. Refresh the page.');
       setStatus('Something went wrong while loading. Please refresh the page. (' + msg.text + ')', 'is-failed');
     } else if (msg.type === 'response') {
       const entry = pending.get(msg.id);
@@ -59,10 +66,15 @@
     }
   };
 
+  worker.onerror = () => failLocal('Local engine failed. Refresh the page.');
   const realFetch = window.fetch.bind(window);
   window.fetch = async function (input, init) {
     const raw = typeof input === 'string' ? input : '';
-    if (!raw.startsWith('/api/')) return realFetch(input, init);
+    if (!raw.startsWith('/api/')) {
+      if (typeof input === 'string' && /^sample_data\/[a-z_]+\.json$/.test(raw) && (!init || (!init.body && (!init.method || init.method === 'GET')))) return realFetch(input, init);
+      throw Error('Unexpected network request blocked by research interface.');
+    }
+    if (failure) return new Response(JSON.stringify({error:failure}), {status:503,headers:{'Content-Type':'application/json'}});
 
     const req = new Request('http://local.invalid' + raw, init);
     const hasBody = init && init.body != null;
@@ -74,4 +86,5 @@
       worker.postMessage({ id, method: req.method, path: raw, ctype, body }, body ? [body.buffer] : []);
     });
   };
+  window.researchLocalBridge = true;
 })();
